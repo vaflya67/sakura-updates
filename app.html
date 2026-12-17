@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="sakura-version" content="2.2.0">
+<meta name="sakura-version" content="2.2.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#FFF4F2">
 <title>Sakura</title>
@@ -302,10 +302,10 @@ textarea.field{min-height:110px;font-size:12px;font-family:ui-monospace,monospac
 <canvas id="confetti"></canvas>
 <script>
 'use strict';
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.2.1';
 const UPDATE_URL = 'https://raw.githubusercontent.com/vaflya67/sakura-updates/main/update.json';
 const UPDATE_API = 'https://api.github.com/repos/vaflya67/sakura-updates/contents/update.json';
-const WHATS_NEW = ['✍️ Все упражнения теперь твои: нажми «Добавить упражнение», напиши название, подходы и повторы', '🔁 Что добавишь на четверг — будет каждый четверг. Другие дни пустые, пока сама не добавишь', '💡 Подсказки названий, чтобы рекорды и графики не путались', '⏱ Упражнения на время: переключатель «Повторы / Секунды»', '⏲ В отдыхе свайп вбок — секундомер'];
+const WHATS_NEW = ['✍️ Все упражнения теперь твои: нажми «Добавить упражнение» и напиши как хочешь — например «Отжимания 3×10»', '🔁 Что добавишь на четверг — будет каждый четверг. Другие дни пустые, пока сама не добавишь', '💡 Подсказки названий, чтобы рекорды и графики не путались', '⏲ В отдыхе свайп вбок — секундомер'];
 const STORE_KEY = 'sakura_v1';
 
 /* ---------- utils ---------- */
@@ -654,7 +654,7 @@ function itemProgress(it, date) {
 }
 function fmtTarget(it) {
   const ex = exById(it.exId); if (!ex) return '';
-  if (ex.type === 'check') return 'выполнить';
+  if (ex.type === 'check') return '';
   if (ex.type === 'time') return (it.sets || 1) + ' × ' + fmtSec(it.sec || 30);
   return (it.sets || 1) + ' × ' + (it.reps || 10) + (it.kg ? ' · ' + it.kg + ' кг' : '');
 }
@@ -672,17 +672,11 @@ let AD = null;
 function openAdd(date, exId) {
   date = date || today();
   const tgt = dayTarget(date), it = exId ? tgt.items.find(i => i.exId === exId) : null, ex = it ? exById(exId) : null;
-  AD = it ? { date, editId: exId, name: ex.name, type: ex.type === 'time' ? 'time' : 'reps', sets: it.sets || 1, reps: it.reps || 10, sec: it.sec || 30, kg: it.kg || 0 }
-          : { date, editId: null, name: '', type: 'reps', sets: 3, reps: 12, sec: 30, kg: 0 };
+  AD = { date, editId: it ? exId : null, name: ex ? ex.name : '' };
   renderAdd(true);
 }
-function adSync() { const n = $('#adName'); if (n) AD.name = n.value; for (const k of ['sets', 'reps', 'sec', 'kg']) { const el = $('#ad_' + k); if (el) AD[k] = Math.max(k === 'kg' ? 0 : 1, k === 'kg' ? Math.round(num(el.value) * 10) / 10 : Math.round(num(el.value))); } }
-function adStep(k, d) { adSync(); AD[k] = Math.max(k === 'kg' ? 0 : 1, Math.round((num(AD[k]) + d) * 10) / 10); const el = $('#ad_' + k); if (el) el.value = AD[k]; vibe(8); }
-function adType(t) { adSync(); const m = exByName(AD.name); if (m && m.id !== AD.editId && history(m.id).length && (m.type === 'time') !== (t === 'time')) return toast('«' + m.name + '» уже записывается ' + (m.type === 'time' ? 'по времени' : 'повторами')); AD.type = t; renderAdd(); }
-function adPick(id) { const e = exById(id); if (!e) return; AD.name = e.name; AD.type = e.type === 'time' ? 'time' : 'reps';
-  const last = history(id).slice(-1)[0], sets = last ? S.sessions[last.d][id] : null, s = sets && sets[sets.length - 1];
-  if (s) { if (s.reps) AD.reps = num(s.reps); if (s.sec) AD.sec = num(s.sec); AD.kg = num(s.kg) || 0; AD.sets = Math.max(1, sets.length); }
-  vibe(10); renderAdd(); }
+function adSync() { const n = $('#adName'); if (n) AD.name = n.value; }
+function adPick(id) { const e = exById(id); if (!e) return; AD.name = e.name; const n = $('#adName'); if (n) n.value = e.name; vibe(10); adInput(); }
 function adSugHtml() {
   const q = AD.name.trim().toLowerCase(), inDay = new Set(dayTarget(AD.date).items.map(i => i.exId));
   const list = S.customEx.filter(e => e.id !== AD.editId && !inDay.has(e.id) && (!q || e.name.toLowerCase().includes(q)) && e.name.toLowerCase() !== q)
@@ -694,15 +688,11 @@ function adSugHtml() {
 function adInput() { AD.name = $('#adName').value; const box = $('#adSug'); if (box) box.innerHTML = adSugHtml(); const m = exByName(AD.name), note = $('#adNote');
   if (note) note.textContent = m && m.id !== AD.editId ? '✓ Это упражнение уже есть — история и рекорды продолжатся' : ''; }
 function renderAdd(first) {
-  const stp = (lbl, k, d, unit) => `<div class="lbl">${lbl}</div><div class="stepper"><button onclick="adStep('${k}',${-d})">−</button><div style="flex:1"><input id="ad_${k}" inputmode="${k === 'kg' ? 'decimal' : 'numeric'}" value="${AD[k]}" onchange="adSync()"><div class="u">${unit}</div></div><button onclick="adStep('${k}',${d})">+</button></div>`;
   const wdn = WD_FULL[wdOf(AD.date)].toLowerCase();
   openSheet(head(AD.editId ? 'Изменить упражнение' : 'Добавить упражнение') +
-    `<div class="lbl" style="margin-top:0">Название</div><input class="field" id="adName" placeholder="Например: Приседания" value="${esc(AD.name)}" maxlength="40" autocomplete="off" oninput="adInput()">
+    `<div class="lbl" style="margin-top:0">Упражнение</div><input class="field" id="adName" placeholder="Например: Отжимания 3×10" value="${esc(AD.name)}" maxlength="60" autocomplete="off" oninput="adInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();saveAdd()}">
     <div class="small" id="adNote" style="color:#2E9E7B;font-weight:700;margin-top:6px"></div>
     <div id="adSug">${adSugHtml()}</div>
-    <div class="lbl">Как считать</div><div class="seg"><button class="${AD.type === 'reps' ? 'on' : ''}" onclick="adType('reps')">🔢 Повторы</button><button class="${AD.type === 'time' ? 'on' : ''}" onclick="adType('time')">⏱ Секунды</button></div>
-    ${stp('Подходы', 'sets', 1, plural(AD.sets, ['подход','подхода','подходов']))}
-    ${AD.type === 'time' ? stp('Секунд в подходе', 'sec', 5, 'секунд') : stp('Повторов в подходе', 'reps', 1, 'повторов') + stp('Вес, кг (необязательно)', 'kg', 0.5, 'кг · 0 = свой вес')}
     <div class="addhint">🔁 Будет повторяться каждый${wdn === 'среда' || wdn === 'пятница' || wdn === 'суббота' ? 'ую' : wdn === 'воскресенье' ? 'е' : ''} ${wdn === 'среда' ? 'среду' : wdn === 'пятница' ? 'пятницу' : wdn === 'суббота' ? 'субботу' : wdn}${S.overrides[AD.date] ? ' (а этот день изменён отдельно — правка только для ' + fmtDate(AD.date) + ')' : ''}</div>
     <button class="btn primary block" style="margin-top:16px" onclick="saveAdd()">${AD.editId ? 'Сохранить' : 'Добавить'}</button>
     ${AD.editId ? `<button class="btn ghost block" style="margin-top:6px;color:#D2506E" onclick="askDelItem()">Убрать с этого дня</button>` : ''}`);
@@ -710,17 +700,21 @@ function renderAdd(first) {
   if (first && !AD.editId) setTimeout(() => { const n = $('#adName'); n && n.focus(); }, 350);
 }
 function saveAdd() {
-  adSync(); const name = AD.name.trim(); if (!name) return toast('Напиши название упражнения');
+  adSync(); const name = AD.name.trim().replace(/\s+/g, ' '); if (!name) return toast('Напиши упражнение');
   const tgt = dayTarget(AD.date);
   let ex = exByName(name);
-  if (AD.editId && (!ex || ex.id === AD.editId)) { ex = exById(AD.editId); ex.name = name; if (!history(ex.id).length) ex.type = AD.type; }
-  else if (!ex) { ex = { id: 'c_' + uid(), name, type: AD.type, anim: 'none', tip: '', custom: true }; S.customEx.push(ex); }
-  else if (!history(ex.id).length) ex.type = AD.type;
-  const type = ex.type;
-  const item = type === 'time' ? { exId: ex.id, sets: AD.sets, sec: AD.sec } : { exId: ex.id, sets: AD.sets, reps: AD.reps, kg: AD.kg || 0 };
+  if (AD.editId && (!ex || ex.id === AD.editId)) { ex = exById(AD.editId); ex.name = name; }
+  else if (!ex) { ex = { id: 'c_' + uid(), name, type: 'check', anim: 'none', tip: '', custom: true }; S.customEx.push(ex); }
+  // цель: у старого пункта — оставляем как было; у прежних упражнений с повторами — берём из других дней
+  const old = AD.editId ? tgt.items.find(i => i.exId === AD.editId) : null;
+  let item = { exId: ex.id, sets: 1 };
+  if (ex.type !== 'check') {
+    const same = old && old.exId === ex.id ? old : Object.values(S.plan).concat(Object.values(S.overrides)).map(p => p && p.items && p.items.find(i => i.exId === ex.id)).find(Boolean);
+    item = same ? { ...same, exId: ex.id } : (ex.type === 'time' ? { exId: ex.id, sets: 1, sec: 30 } : { exId: ex.id, sets: 1, reps: 10, kg: 0 });
+  }
   const iEdit = AD.editId ? tgt.items.findIndex(i => i.exId === AD.editId) : -1, iDup = tgt.items.findIndex(i => i.exId === ex.id);
   if (iEdit >= 0) { if (iDup >= 0 && iDup !== iEdit) tgt.items.splice(iDup, 1); tgt.items[tgt.items.findIndex(i => i.exId === AD.editId)] = item; }
-  else if (iDup >= 0) tgt.items[iDup] = item;
+  else if (iDup >= 0) { AD = null; closeSheet(); return toast('Это упражнение уже есть в этом дне'); }
   else tgt.items.push(item);
   const edit = !!AD.editId; AD = null; save(); scheduleReminders(); closeSheet(); render(); vibe(20);
   toast(edit ? 'Сохранено 💖' : '✓ Добавлено: ' + ex.name);
@@ -866,7 +860,7 @@ function renderLogger() {
   const keepScroll = $('#sheet').scrollTop, wasOpen = sheetOpen();
   openSheet(head(esc(ex.name)) + (ANIMS[ex.anim] ? `<div class="stage" data-fig="${ex.anim}" data-sync="1"></div>` : '') + (ex.tip ? `<div class="tip">💡 ${esc(ex.tip)}</div>` : '') + prev + input + sets +
     `<button class="btn primary block" style="margin-top:18px" onclick="saveLogger()">Сохранить</button>` +
-    (LG.tgt ? `<button class="btn block" style="margin-top:8px" onclick="const d=LG.date,i=LG.id;LG=null;closeSheet();setTimeout(()=>openAdd(d,i),320)">✏️ Изменить название, подходы, повторы</button>` : '') +
+    (LG.tgt ? `<button class="btn block" style="margin-top:8px" onclick="const d=LG.date,i=LG.id;LG=null;closeSheet();setTimeout(()=>openAdd(d,i),320)">✏️ Изменить</button>` : '') +
     ((S.sessions[LG.date] && S.sessions[LG.date][ex.id] && S.sessions[LG.date][ex.id].length) ? `<button class="btn ghost block" style="margin-top:6px" onclick="LG.sets=[];saveLogger(true)">Стереть записи за этот день</button>` : ''));
   if (wasOpen) $('#sheet').scrollTop = keepScroll;
 }
