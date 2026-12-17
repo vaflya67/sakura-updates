@@ -1,8 +1,8 @@
 {
   "web": {
-    "version": "2.2.1",
-    "url": "https://raw.githubusercontent.com/vaflya67/sakura-updates/cbd4ea2c2dbd0f61423c1902a27598fe4f214893/app.html",
-    "notes": "Упражнение — просто текст, например «Отжимания 3×10» ✍️"
+    "version": "2.2.2",
+    "url": "https://raw.githubusercontent.com/vaflya67/sakura-updates/b5472b182f05242031803ada734f46cf3413fcb9/app.html",
+    "notes": "Упражнение — просто текст, нижнее меню на всю ширину ✍️"
   },
   "apk": {
     "version": "2.0.0",
