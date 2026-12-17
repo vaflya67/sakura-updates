@@ -1,8 +1,8 @@
 {
   "web": {
-    "version": "2.1.0",
-    "url": "https://raw.githubusercontent.com/vaflya67/sakura-updates/c8e0c381749657e064feb9df14732c24cae62613/app.html",
-    "notes": "Режим тренировки: само ведёт по плану ▶️"
+    "version": "2.2.0",
+    "url": "https://raw.githubusercontent.com/vaflya67/sakura-updates/ea41273b3c1086e3c56917f200535834320e453b/app.html",
+    "notes": "Свои упражнения по дням, подсказки названий, секундомер в отдыхе ✍️"
   },
   "apk": {
     "version": "2.0.0",
